@@ -35,7 +35,9 @@ jobs:
         env:
           FLOORRECORD_TEST: "1"
         run: python -m floorrecord.build
-      - run: printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
+      - name: Keep search engines out
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
