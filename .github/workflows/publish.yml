@@ -1,0 +1,52 @@
+name: Publish the test site
+
+# Builds the "test" version of Floor The Record and publishes it at this project's address.
+# It never collects new votes and never sends email. It only builds pages from the saved data.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 * * * *"   # once an hour, to pick up changes saved to the test version
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: test-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jgoods29/floor-record
+          ref: test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Build the test website
+        env:
+          FLOORRECORD_TEST: "1"
+        run: python -m floorrecord.build
+      - run: printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
